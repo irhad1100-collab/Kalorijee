@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TDEE">
+<meta name="theme-color" content="#000000">
+<title>Moj TDEE</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type="number"]{-moz-appearance:textfield}
+
+html{height:100%;scroll-behavior:smooth}
+
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',system-ui,sans-serif;
+  background:#000;color:#fff;
+  min-height:100%;
+  padding:0 20px;
+  padding-top:max(20px,env(safe-area-inset-top));
+  padding-bottom:max(40px,env(safe-area-inset-bottom));
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ===== RESULT ===== */
+.result-section{
+  text-align:center;
+  padding:36px 0 28px;
+}
+.result-label{
+  font-size:16px;color:#8E8E93;
+  font-weight:500;letter-spacing:-0.2px;
+}
+.result-number{
+  font-size:76px;font-weight:700;
+  color:#30D158;letter-spacing:-3px;
+  line-height:1.1;margin:6px 0 2px;
+  transition:all .3s ease;
+}
+.result-number.placeholder{color:#2C2C2E;font-size:64px}
+.result-unit{
+  font-size:22px;color:#30D158;
+  font-weight:600;opacity:.7;
+  transition:opacity .3s ease;
+}
+.result-unit.hidden{opacity:0}
+
+/* ===== BREAKDOWN ===== */
+.breakdown{
+  display:flex;justify-content:center;
+  gap:32px;margin-top:20px;
+  opacity:0;transition:opacity .4s ease;
+}
+.breakdown.visible{opacity:1}
+.breakdown-item{text-align:center}
+.breakdown-value{font-size:18px;font-weight:600;color:#fff}
+.breakdown-label{
+  font-size:11px;color:#636366;
+  margin-top:2px;text-transform:uppercase;
+  letter-spacing:.8px;font-weight:600;
+}
+
+.divider{height:1px;background:#1C1C1E;margin:8px 0 28px}
+
+/* ===== INPUTS ===== */
+.input-group{margin-bottom:20px}
+.input-label{
+  font-size:13px;color:#8E8E93;
+  text-transform:uppercase;letter-spacing:.5px;
+  margin-bottom:8px;font-weight:600;
+  padding-left:4px;
+}
+.input-wrap{position:relative}
+.input-field{
+  width:100%;background:#1C1C1E;
+  border:2px solid transparent;
+  border-radius:12px;padding:16px;
+  padding-right:65px;
+  font-size:17px;color:#fff;
+  font-family:inherit;outline:none;
+  -webkit-appearance:none;
+  transition:background .2s,border-color .3s;
+}
+.input-field::placeholder{color:#3A3A3C}
+.input-field:focus{background:#2C2C2E}
+.input-field.error{border-color:#FF453A}
+.input-suffix{
+  position:absolute;right:16px;top:50%;
+  transform:translateY(-50%);
+  color:#636366;font-size:15px;font-weight:500;
+  pointer-events:none;
+}
+
+/* ===== TOGGLE ===== */
+.toggle-container{
+  display:flex;background:#1C1C1E;
+  border-radius:12px;overflow:hidden;
+}
+.toggle-option{
+  flex:1;padding:15px 12px;
+  text-align:center;font-size:14px;
+  font-weight:600;color:#8E8E93;
+  cursor:pointer;border:none;
+  background:transparent;
+  font-family:inherit;
+  transition:all .25s ease;
+  touch-action:manipulation;
+}
+.toggle-option.active{background:#30D158;color:#000}
+
+/* ===== TRAINING DETAILS ===== */
+.training-details{
+  max-height:0;overflow:hidden;
+  transition:max-height .35s ease,opacity .3s ease;
+  opacity:0;
+}
+.training-details.visible{max-height:420px;opacity:1}
+.training-inner{padding-top:20px}
+
+/* ===== MUSCLE GRID ===== */
+.muscle-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:8px;
+}
+.muscle-btn{
+  background:#1C1C1E;
+  border:2px solid transparent;
+  border-radius:12px;
+  padding:14px 6px 12px;
+  text-align:center;font-size:13px;
+  font-weight:600;color:#8E8E93;
+  cursor:pointer;font-family:inherit;
+  transition:all .2s ease;
+  touch-action:manipulation;
+}
+.muscle-btn .icon{font-size:22px;display:block;margin-bottom:4px}
+.muscle-btn.selected{
+  border-color:#30D158;color:#30D158;
+  background:rgba(48,209,88,.08);
+}
+.muscle-btn:active{transform:scale(.96)}
+
+/* ===== CALC BUTTON ===== */
+.calc-btn{
+  width:100%;background:#30D158;
+  color:#000;border:none;
+  border-radius:14px;padding:18px;
+  font-size:17px;font-weight:700;
+  font-family:inherit;cursor:pointer;
+  margin-top:28px;letter-spacing:-.3px;
+  transition:all .15s ease;
+  touch-action:manipulation;
+}
+.calc-btn:active{transform:scale(.97);opacity:.85}
+
+/* ===== FOOTER ===== */
+.footer-hint{
+  font-size:12px;color:#3A3A3C;
+  text-align:center;margin-top:16px;
+  padding-bottom:10px;
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes pulse{
+  0%{transform:scale(1)}
+  50%{transform:scale(1.04)}
+  100%{transform:scale(1)}
+}
+.result-number.pop{animation:pulse .35s ease}
+
+@keyframes shakeX{
+  0%,100%{transform:translateX(0)}
+  20%,60%{transform:translateX(-6px)}
+  40%,80%{transform:translateX(6px)}
+}
+.shake{animation:shakeX .4s ease}
+</style>
+</head>
+<body>
+
+<!-- ===== RESULT ===== -->
+<div class="result-section" id="resultSection">
+  <div class="result-label">Danas trebaš pojesti</div>
+  <div class="result-number placeholder" id="tdeeNumber">—</div>
+  <div class="result-unit hidden" id="tdeeUnit">kcal</div>
+  <div class="breakdown" id="breakdown">
+    <div class="breakdown-item">
+      <div class="breakdown-value" id="bmrVal">—</div>
+      <div class="breakdown-label">BMR</div>
+    </div>
+    <div class="breakdown-item">
+      <div class="breakdown-value" id="stepsVal">—</div>
+      <div class="breakdown-label">Koraci</div>
+    </div>
+    <div class="breakdown-item">
+      <div class="breakdown-value" id="trainVal">—</div>
+      <div class="breakdown-label">Trening</div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ===== WEIGHT ===== -->
+<div class="input-group">
+  <div class="input-label">Težina</div>
+  <div class="input-wrap">
+    <input type="number" class="input-field" id="weightInput"
+           placeholder="npr. 82" step="0.1" inputmode="decimal" autocomplete="off">
+    <span class="input-suffix">kg</span>
+  </div>
+</div>
+
+<!-- ===== STEPS ===== -->
+<div class="input-group">
+  <div class="input-label">Koraci</div>
+  <div class="input-wrap">
+    <input type="number" class="input-field" id="stepsInput"
+           placeholder="npr. 9000" inputmode="numeric" autocomplete="off">
+    <span class="input-suffix">koraka</span>
+  </div>
+</div>
+
+<!-- ===== TRAINING TOGGLE ===== -->
+<div class="input-group">
+  <div class="input-label">Trening</div>
+  <div class="toggle-container">
+    <button class="toggle-option active" id="toggleNo" onclick="setTraining(false)">
+      ❌&ensp;Nisam trenirao
+    </button>
+    <button class="toggle-option" id="toggleYes" onclick="setTraining(true)">
+      💪&ensp;Trenirao sam
+    </button>
+  </div>
+
+  <!-- ===== TRAINING DETAILS ===== -->
+  <div class="training-details" id="trainingDetails">
+    <div class="training-inner">
+
+      <div class="input-group">
+        <div class="input-label">Trajanje treninga</div>
+        <div class="input-wrap">
+          <input type="number" class="input-field" id="durationInput"
+                 placeholder="npr. 60" inputmode="numeric" autocomplete="off">
+          <span class="input-suffix">min</span>
+        </div>
+      </div>
+
+      <div class="input-group" style="margin-bottom:0">
+        <div class="input-label">Mišićne grupe (max 2)</div>
+        <div class="muscle-grid">
+          <button class="muscle-btn" data-group="chest" onclick="toggleMuscle(this)">
+            <span class="icon">🫁</span>Prsa
+          </button>
+          <button class="muscle-btn" data-group="back" onclick="toggleMuscle(this)">
+            <span class="icon">🔗</span>Leđa
+          </button>
+          <button class="muscle-btn" data-group="legs" onclick="toggleMuscle(this)">
+            <span class="icon">🦵</span>Noge
+          </button>
+          <button class="muscle-btn" data-group="shoulders" onclick="toggleMuscle(this)">
+            <span class="icon">🏋️</span>Ramena
+          </button>
+          <button class="muscle-btn" data-group="biceps" onclick="toggleMuscle(this)">
+            <span class="icon">💪</span>Biceps
+          </button>
+          <button class="muscle-btn" data-group="triceps" onclick="toggleMuscle(this)">
+            <span class="icon">🔱</span>Triceps
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<button class="calc-btn" onclick="calculate()">Izračunaj TDEE</button>
+<div class="footer-hint">Fiksno: 173 cm · muško · 29 god</div>
+
+<script>
+// ============================================
+// FIXED DATA
+// ============================================
+const HEIGHT = 173;
+const AGE    = 29;
+
+// ============================================
+// STATE
+// ============================================
+let hasTraining    = false;
+let selectedMuscles = [];
+
+// MET intensity contribution per muscle group
+const GROUP_INTENSITY = {
+  chest:    1.5,
+  back:     1.6,
+  legs:     2.0,
+  shoulders:1.2,
+  biceps:   0.8,
+  triceps:  0.8
+};
+
+const LARGE_GROUPS = ['chest','back','legs'];
+
+// ============================================
+// INIT — restore saved weight
+// ============================================
+(function init(){
+  const saved = localStorage.getItem('tdee_weight');
+  if(saved) document.getElementById('weightInput').value = saved;
+})();
+
+// ============================================
+// TRAINING TOGGLE
+// ============================================
+function setTraining(val){
+  hasTraining = val;
+  document.getElementById('toggleNo').classList.toggle('active', !val);
+  document.getElementById('toggleYes').classList.toggle('active', val);
+  document.getElementById('trainingDetails').classList.toggle('visible', val);
+
+  if(!val){
+    selectedMuscles = [];
+    document.querySelectorAll('.muscle-btn').forEach(b => b.classList.remove('selected'));
+    document.getElementById('durationInput').value = '';
+  }
+}
+
+// ============================================
+// MUSCLE GROUP SELECTION (max 2)
+// ============================================
+function toggleMuscle(btn){
+  const g = btn.dataset.group;
+
+  if(btn.classList.contains('selected')){
+    btn.classList.remove('selected');
+    selectedMuscles = selectedMuscles.filter(m => m !== g);
+  } else {
+    if(selectedMuscles.length >= 2){
+      const oldest = selectedMuscles.shift();
+      document.querySelector('[data-group="'+oldest+'"]').classList.remove('selected');
+    }
+    btn.classList.add('selected');
+    selectedMuscles.push(g);
+  }
+}
+
+// ============================================
+// CALCULATIONS
+// ============================================
+function calcBMR(w){
+  // Mifflin-St Jeor (male)
+  return (10 * w) + (6.25 * HEIGHT) - (5 * AGE) + 5;
+}
+
+function calcSteps(steps, w){
+  // Net calories above BMR: ~0.04 kcal/step @ 70 kg, scaled
+  return steps * 0.04 * (w / 70);
+}
+
+function calcTraining(duration, muscles, w){
+  if(!duration || muscles.length === 0) return 0;
+
+  // Effective MET
+  let totalIntensity = muscles.reduce((s,m) => s + GROUP_INTENSITY[m], 0);
+  if(muscles.length === 2) totalIntensity *= 1.1; // volume bonus
+
+  const effectiveMET = 2.5 + totalIntensity;
+
+  // Net calories (subtract 1 MET = resting)
+  const netPerMin = (effectiveMET - 1) * 3.5 * w / 200;
+  const exCal = netPerMin * duration;
+
+  // EPOC
+  const hasLarge = muscles.some(m => LARGE_GROUPS.includes(m));
+  let epoc = muscles.length === 1 ? 0.08 : 0.12;
+  if(hasLarge) epoc += 0.02;
+
+  return exCal * (1 + epoc);
+}
+
+// ============================================
+// ANIMATE NUMBER
+// ============================================
+function animateNum(el, target, dur){
+  dur = dur || 600;
+  const start = parseInt(el.textContent) || 0;
+  const diff  = target - start;
+  const t0    = performance.now();
+
+  function tick(now){
+    const p = Math.min((now - t0) / dur, 1);
+    const ease = 1 - Math.pow(1 - p, 3); // ease-out cubic
+    el.textContent = Math.round(start + diff * ease);
+    if(p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+// ============================================
+// VALIDATION HELPER
+// ============================================
+function flagError(id){
+  const el = document.getElementById(id);
+  el.classList.add('error');
+  el.parentElement.classList.add('shake');
+  setTimeout(()=>{
+    el.classList.remove('error');
+    el.parentElement.classList.remove('shake');
+  }, 800);
+}
+
+// ============================================
+// MAIN CALCULATE
+// ============================================
+function calculate(){
+  const w     = parseFloat(document.getElementById('weightInput').value);
+  const steps = parseInt(document.getElementById('stepsInput').value) || 0;
+  const dur   = parseInt(document.getElementById('durationInput').value) || 0;
+
+  // Validate weight
+  if(!w || w < 30 || w > 300){
+    flagError('weightInput');
+    return;
+  }
+
+  // Validate training fields if training is active
+  if(hasTraining){
+    if(!dur || dur <= 0){
+      flagError('durationInput');
+      return;
+    }
+    if(selectedMuscles.length === 0){
+      // Flash muscle grid
+      document.querySelectorAll('.muscle-btn').forEach(b => {
+        b.style.borderColor = '#FF453A';
+        setTimeout(()=> b.style.borderColor = 'transparent', 800);
+      });
+      return;
+    }
+  }
+
+  // Save weight
+  localStorage.setItem('tdee_weight', w);
+
+  // Calculate
+  const bmr     = calcBMR(w);
+  const stepsCal = calcSteps(steps, w);
+  const trainCal = hasTraining ? calcTraining(dur, selectedMuscles, w) : 0;
+  const tdee    = Math.round(bmr + stepsCal + trainCal);
+
+  // Update UI
+  const numEl = document.getElementById('tdeeNumber');
+  numEl.classList.remove('placeholder');
+  numEl.classList.remove('pop');
+  void numEl.offsetWidth; // force reflow
+  numEl.classList.add('pop');
+
+  animateNum(numEl, tdee);
+  animateNum(document.getElementById('bmrVal'),   Math.round(bmr));
+  animateNum(document.getElementById('stepsVal'), Math.round(stepsCal));
+  animateNum(document.getElementById('trainVal'), Math.round(trainCal));
+
+  document.getElementById('tdeeUnit').classList.remove('hidden');
+  document.getElementById('breakdown').classList.add('visible');
+
+  // Scroll to result
+  window.scrollTo({top:0, behavior:'smooth'});
+
+  // Blur inputs (close keyboard)
+  document.activeElement.blur();
+}
+</script>
+</body>
+</html>
